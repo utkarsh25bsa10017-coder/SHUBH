@@ -32,8 +32,11 @@ export default function ProductView({ product, children }: { product: Product; c
   const lineDiscounted = Math.round(lineTotal * (1 - tier.off / 100));
   const soldOut = !variant?.available;
 
-  // Jump gallery to variant image when a variant is picked.
+  // Jump gallery to the variant's image only when the customer picks a different variant
+  // (not on first load, so the main product photo always shows first).
+  const firstRender = useRef(true);
   useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
     if (!variant?.image) return;
     const i = product.images.findIndex((im) => im.src.split("?")[0] === variant.image!.split("?")[0]);
     if (i >= 0) setImg(i);
