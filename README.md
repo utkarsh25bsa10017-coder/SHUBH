@@ -6,7 +6,7 @@ It uses the same theme as the Shopify store: cream/sand palette, Cormorant + Jos
 - **A landing page for every product** (`/products/[handle]`). Each page is generated ahead of time and refreshes from Shopify every 10 minutes.
 - **Product page layout**: gallery on the left; title, pricing, options, quantity, **Add to cart** and **Buy it now** on the right. The **Buy 1 / Buy 2 (save 5%) / Buy 3 (save 10%)** cards sit directly below those buttons. A sticky buy bar appears on mobile.
 - **Cart drawer** with a progress bar toward the next bundle tier and an estimate of the discount.
-- **Checkout happens on Shopify** through cart permalinks (`/cart/VARIANT:QTY`), so payments, COD, shipping and taxes all stay in Shopify.
+- **Shopify Storefront API**: the catalogue loads with one cached GraphQL query, and the cart is a real Shopify cart that syncs in the background. Checkout uses Shopify's own `checkoutUrl`, so payments, COD, shipping, taxes and abandoned-checkout emails all stay in Shopify. If the API is unreachable, checkout falls back to cart permalinks.
 - **Motion** (`motion/react`) animates the cart drawer, offer cards, gallery swipe, hero parallax and scroll reveals. Its feature bundle loads lazily, and content above the fold animates with CSS so it never waits on JavaScript. The site respects the visitor's "reduce motion" setting.
 - **Kept lightweight**: images come from Shopify's CDN with responsive `srcset` (WebP/AVIF), and fonts are self-hosted through `next/font`. Product pages, the sitemap, `robots.txt` and Product JSON-LD are all generated ahead of time.
 
@@ -22,6 +22,7 @@ npm run dev      # http://localhost:3000
 1. Import this GitHub repo on <https://vercel.com/new>. Vercel detects Next.js automatically.
 2. Add these environment variables (optional; the defaults already point at the store):
    - `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN` = `sabkidukaan-4.myshopify.com`
+   - `NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN` = the public Storefront API token from the Headless channel
    - `NEXT_PUBLIC_SITE_URL` = your final domain, e.g. `https://sabkidukan.in`
 3. Deploy. New or edited products appear within about 10 minutes, with no redeploy needed.
 
@@ -51,7 +52,8 @@ On 92 of 94 products, **compare-at price is lower than the selling price**. For 
 ```
 app/                 routes (home, products/[handle], collections/[handle], sitemap, robots)
 components/          ProductView (buy box + bundle cards), Gallery, CartDrawer, ProductGrid…
-lib/shopify.ts       data fetching + cleanup of supplier data
+lib/shopify.ts       catalogue via Storefront API + cleanup of supplier data
 lib/site.ts          copy, offer tiers, trust badges
-lib/checkout.ts      Shopify cart-permalink checkout
+lib/storefront.ts    Storefront API cart (create / sync / checkoutUrl)
+lib/checkout.ts      cart-permalink fallback
 ```

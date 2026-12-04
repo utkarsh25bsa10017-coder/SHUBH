@@ -1,10 +1,9 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
-import { checkoutUrl } from "@/lib/checkout";
 import { imgUrl, money } from "@/lib/format";
 import { TIERS } from "@/lib/site";
 import Icon from "./Icon";
@@ -12,6 +11,7 @@ import Icon from "./Icon";
 export default function CartDrawer() {
   const c = useCart();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [going, setGoing] = useState(false);
 
   useEffect(() => {
     if (!c.open) return;
@@ -95,11 +95,12 @@ export default function CartDrawer() {
                 {c.discount > 0 && (
                   <div className="sum save"><span>Bundle discount ({c.tierOff}%)</span><span>−{money(c.discount)}</span></div>
                 )}
-                <div className="sum total"><span>Estimated total</span><span>{money(c.total)}</span></div>
-                <p className="muted small">Discount applied automatically at checkout. Shipping calculated at checkout.</p>
-                <a className="btn btn-solid btn-block" href={checkoutUrl(c.lines)}>
-                  <Icon name="lock" size={18} /> Checkout securely
-                </a>
+                <div className="sum total"><span>{c.discountConfirmed ? "Total" : "Estimated total"}</span><span>{money(c.total)}</span></div>
+                <p className="muted small">{c.discountConfirmed ? "Bundle discount applied by Shopify." : "Bundle discount applied automatically at checkout."} Shipping calculated at checkout.</p>
+                <button className="btn btn-solid btn-block" disabled={going}
+                  onClick={() => { setGoing(true); c.checkout().catch(() => setGoing(false)); }}>
+                  <Icon name="lock" size={18} /> {going ? "Opening checkout…" : "Checkout securely"}
+                </button>
               </footer>
             )}
           </m.aside>

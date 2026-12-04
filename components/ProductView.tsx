@@ -5,13 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Product } from "@/lib/shopify";
 import { money, pctOff } from "@/lib/format";
 import { useCart } from "@/lib/cart";
-import { checkoutUrl } from "@/lib/checkout";
 import { TIERS, TRUST, tierFor } from "@/lib/site";
 import Gallery from "./Gallery";
 import Icon from "./Icon";
 
 export default function ProductView({ product, children }: { product: Product; children?: React.ReactNode }) {
-  const { add } = useCart();
+  const { add, buyNow: goCheckout } = useCart();
+  const [buying, setBuying] = useState(false);
   const firstAvail = product.variants.find((v) => v.available) ?? product.variants[0];
   const [selected, setSelected] = useState<string[]>(firstAvail?.options ?? []);
   const [qty, setQty] = useState(1);
@@ -60,7 +60,9 @@ export default function ProductView({ product, children }: { product: Product; c
     setTimeout(() => setAdded(false), 1600);
   };
   const buyNow = (q = qty) => {
-    if (variant) window.location.href = checkoutUrl([{ variantId: variant.id, qty: q }]);
+    if (!variant || buying) return;
+    setBuying(true);
+    goCheckout(variant.id, q).catch(() => setBuying(false));
   };
 
   return (
@@ -132,8 +134,8 @@ export default function ProductView({ product, children }: { product: Product; c
           </m.button>
         </div>
         <m.button className="btn btn-solid btn-block buy-now" whileTap={{ scale: 0.98 }}
-          whileHover={{ y: -2 }} onClick={() => buyNow()} disabled={soldOut}>
-          <Icon name="bolt" size={18} /> Buy it now{qty > 1 ? ` · ${money(lineDiscounted)}` : ""}
+          whileHover={{ y: -2 }} onClick={() => buyNow()} disabled={soldOut || buying}>
+          <Icon name="bolt" size={18} /> {buying ? "Opening checkout…" : <>Buy it now{qty > 1 ? ` · ${money(lineDiscounted)}` : ""}</>}
           <span className="shine" aria-hidden="true" />
         </m.button>
 
@@ -191,7 +193,7 @@ export default function ProductView({ product, children }: { product: Product; c
               <span className="muted small">{qty > 1 ? `${qty} items · −${tier.off}%` : product.title}</span>
             </div>
             <button className="btn btn-outline" onClick={() => addToCart()} aria-label="Add to cart"><Icon name="bag" size={18} /></button>
-            <button className="btn btn-solid" onClick={() => buyNow()}>Buy now</button>
+            <button className="btn btn-solid" onClick={() => buyNow()} disabled={buying}>{buying ? "…" : "Buy now"}</button>
           </m.div>
         )}
       </AnimatePresence>
